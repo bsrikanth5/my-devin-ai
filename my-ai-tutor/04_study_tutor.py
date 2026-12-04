@@ -106,7 +106,8 @@ graph = builder.compile(checkpointer=checkpointer, store=store)
 
 
 def main():
-    user = input("Your name: ").strip().lower() or "me"
+    # Store namespaces can't contain periods, so "A. Patel" becomes "a patel".
+    user = input("Your name: ").strip().lower().replace(".", "") or "me"
     config = {"configurable": {"thread_id": user, "user_id": user}, "recursion_limit": 15}
     past = graph.get_state(config).values.get("messages", [])
     print(f"\nHi {user}! " + (f"(continuing our chat: {len(past)} earlier messages)"
