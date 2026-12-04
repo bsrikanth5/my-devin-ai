@@ -105,13 +105,27 @@ store.setup()
 graph = builder.compile(checkpointer=checkpointer, store=store)
 
 
+def chat(inputs, config) -> None:
+    """Run one turn and print tool calls and the tutor's reply as they happen."""
+    for step in graph.stream(inputs, config):
+        for message in step.get("agent", step.get("tools", {})).get("messages", []):
+            if message.type == "ai" and message.tool_calls:
+                for call in message.tool_calls:
+                    print(f"  [{call['name']}] {call['args']}")
+            elif message.type == "ai":
+                print(f"\nTutor: {message.content}")
+
+
 def main():
     # Store namespaces can't contain periods, so "A. Patel" becomes "a patel".
     user = input("Your name: ").strip().lower().replace(".", "") or "me"
     config = {"configurable": {"thread_id": user, "user_id": user}, "recursion_limit": 15}
-    past = graph.get_state(config).values.get("messages", [])
+    snapshot = graph.get_state(config)
+    past = snapshot.values.get("messages", [])
     print(f"\nHi {user}! " + (f"(continuing our chat: {len(past)} earlier messages)"
                              if past else "Ask me about your lessons."))
+    if snapshot.next:   # last run stopped mid-turn (e.g. Ctrl+C during a tool call)
+        chat(None, config)   # None = finish that turn from the checkpoint
     while True:
         text = input("\nYou: ").strip()
         if text.lower() in {"quit", "exit", "q"}:
@@ -127,13 +141,7 @@ def main():
             continue
         if not text:
             continue
-        for step in graph.stream({"messages": [HumanMessage(text)]}, config):
-            for message in step.get("agent", step.get("tools", {})).get("messages", []):
-                if message.type == "ai" and message.tool_calls:
-                    for call in message.tool_calls:
-                        print(f"  [{call['name']}] {call['args']}")
-                elif message.type == "ai":
-                    print(f"\nTutor: {message.content}")
+        chat({"messages": [HumanMessage(text)]}, config)
 
 
 if __name__ == "__main__":
