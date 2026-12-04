@@ -135,8 +135,9 @@ def main():
                 print(f"  - {item.value['fact']}")
             continue
         if text == "/forget":
-            for item in store.search(memory_namespace(config), limit=100):
-                store.delete(item.namespace, item.key)
+            while items := store.search(memory_namespace(config), limit=100):
+                for item in items:
+                    store.delete(item.namespace, item.key)
             print("  Memories cleared.")
             continue
         if not text:
