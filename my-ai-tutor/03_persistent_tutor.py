@@ -126,11 +126,14 @@ def main():
     config = {"configurable": {"thread_id": user}}   # one saved thread per user
 
     snapshot = graph.get_state(config)
-    if snapshot.interrupts:   # the saved thread is paused, waiting for an answer
+    if snapshot.next:   # the saved thread has an unfinished quiz
         values = snapshot.values
         print(f"\nWelcome back, {user}! Resuming your {values['topic']} quiz.")
-        print(f"Question {values['question_num']}: {values['question']}")
-        result = {"__interrupt__": snapshot.interrupts}
+        if snapshot.interrupts:   # paused, waiting for an answer
+            print(f"Question {values['question_num']}: {values['question']}")
+            result = {"__interrupt__": snapshot.interrupts}
+        else:                     # stopped in the middle of a step (e.g. grading)
+            result = graph.invoke(None, config)   # None = carry on from the checkpoint
     else:
         missed = store.search(weak_spots_namespace(user), limit=5)
         if missed:
