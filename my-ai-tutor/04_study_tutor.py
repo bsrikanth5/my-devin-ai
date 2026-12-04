@@ -125,7 +125,10 @@ def main():
     print(f"\nHi {user}! " + (f"(continuing our chat: {len(past)} earlier messages)"
                              if past else "Ask me about your lessons."))
     if snapshot.next:   # last run stopped mid-turn (e.g. Ctrl+C during a tool call)
-        chat(None, config)   # None = finish that turn from the checkpoint
+        try:
+            chat(None, config)   # None = finish that turn from the checkpoint
+        except Exception as error:   # don't let one bad turn lock you out of the tutor
+            print(f"  (couldn't finish the last turn: {error})")
     while True:
         text = input("\nYou: ").strip()
         if text.lower() in {"quit", "exit", "q"}:
