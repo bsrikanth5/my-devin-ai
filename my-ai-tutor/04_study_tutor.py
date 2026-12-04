@@ -31,7 +31,7 @@ import sqlite3
 from typing import Annotated
 from uuid import uuid4
 
-from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 from langgraph.checkpoint.sqlite import SqliteSaver
@@ -129,6 +129,11 @@ def main():
             chat(None, config)   # None = finish that turn from the checkpoint
         except Exception as error:   # don't let one bad turn lock you out of the tutor
             print(f"  (couldn't finish the last turn: {error})")
+            last = graph.get_state(config).values["messages"][-1]
+            if last.type == "ai" and last.tool_calls:   # Claude needs a result for every call
+                cancelled = [ToolMessage("cancelled", tool_call_id=call["id"])
+                             for call in last.tool_calls]
+                graph.update_state(config, {"messages": cancelled}, as_node="tools")
     while True:
         text = input("\nYou: ").strip()
         if text.lower() in {"quit", "exit", "q"}:
