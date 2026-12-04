@@ -33,7 +33,8 @@ def _evaluate(node):
     if isinstance(node, ast.BinOp) and type(node.op) in _OPS:
         left, right = _evaluate(node.left), _evaluate(node.right)
         if isinstance(node.op, ast.Pow) and abs(right) > MAX_EXPONENT:
-            raise ValueError(f"exponents above {MAX_EXPONENT} are not allowed")  # 9**9**9 would hang
+            # stops e.g. 9**9**9, which would run for hours
+            raise ValueError(f"exponents above {MAX_EXPONENT} are not allowed")
         return _OPS[type(node.op)](left, right)
     if isinstance(node, ast.UnaryOp) and type(node.op) in _OPS:
         return _OPS[type(node.op)](_evaluate(node.operand))
